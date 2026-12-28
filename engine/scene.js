@@ -49,10 +49,16 @@ const lx0=s=>['walk','run'].includes(s.act)?0:.6
 const things={},M4=new T.Matrix4(),IN=new T.Matrix4(),AIM=new T.Euler(0,0,0,'YXZ'),CALM=new Set(['idle','stand','talk','sad','shock','think','walk','sneak','turn','lookup','kneel','sit','laugh','cry','shiver','shrug','dance','bow'])
 const thing=(k,c,n)=>things[[k,c,n]]??=(()=>{const g=build(k,c,{T,rb,std,mesh});g.at=ITEMS[k].at;g.visible=false;S.add(g);return g})()
 const vsOf=s=>s.fx.includes('versus')?'versus':''
-function showItems(s,i,t,tl){for(const k in things)things[k].visible=false;const used={},hold={},old=shots[i-1]?.items||[];let shown=0
+let dent=null
+function showItems(s,i,t,tl){dent=null;for(const k in things)things[k].visible=false;for(const n in cast){const o=cast[n];if(o.flat){o.g.scale.copy(o.flat);o.flat=null}}const used={},hold={},old=shots[i-1]?.items||[];let shown=0
  for(const x of s.items||[]){const w=x.w||s.who[0],q=cast[w];if(!q?.g.visible)continue;const id=x.k+x.c,g=thing(x.k,x.c,used[id]=(used[id]??-1)+1),L=q.L.s,fresh=!old.some(o=>o.k===x.k&&o.c===x.c&&(o.w||shots[i-1].who[0])===w),b=Math.min(1,tl/.32),z=fresh?Math.max(.01,1+2.4*(b-1)**3+1.4*(b-1)**2):1,p=q.g.position
+  const sw=n=>x.k==='sword'&&s.fx.includes(n+':'+w),Z=z*(sw('grow')?1+1.3*ease(Math.min(1,tl/.9)):1)
+  if(sw('crush')||sw('sink')){const k=Math.min(1,Math.max(0,(tl-.35)/.45))**2;g.visible=true;g.matrixAutoUpdate=true
+   if(sw('crush')){g.scale.set(5*L,2.6*L,6*L);g.rotation.set(0,0,-Math.PI/2);g.position.set(p.x-4.7*L,13-12.4*k,p.z);if(k>=1){q.flat=q.g.scale.clone();q.g.scale.multiply(new T.Vector3(1.5,.12,1.5));dent=[p.x,p.z,1]}}
+   else{g.scale.setScalar(2.3*L);g.rotation.set(Math.PI,0,.08);g.position.set(p.x+1.1*L,13*L-6*L*k,p.z+2.6);if(k>=1){dent=[g.position.x,g.position.z,.5]}}
+   continue}
   g.visible=true;g.fire?.forEach((f,j)=>f.scale.set(1+.15*Math.sin(t*19+j*2),1.6+.35*Math.sin(t*23+j),1))
-  if(g.at==='hand'){const side=hold[w]=(hold[w]??0)+1;if(side>2){g.visible=false;continue}const d=(side===1)===(s.who.length<2||p.x<.1||'versus'===vsOf(s))?1:-1,a=d>0?q.armR:q.armL;if(CALM.has(q.act))a.quaternion.setFromEuler(AIM.set(-1.5+.05*Math.sin(t*2.3),-q.g.rotation.y+d*.1,0));q.g.updateMatrixWorld(true);const e=a.matrixWorld.elements,up=ease(Math.min(1,Math.max(0,(-e[5]/L-.25)/.5))),grip=x.k==='sword';IN.makeRotationX(Math.PI/2*(1+up)).setPosition(0,(grip?-1.4:-1.32)-.4*up,(grip?.12:.5)*(1-up));g.matrixAutoUpdate=false;g.matrix.copy(a.matrixWorld).multiply(IN).multiply(M4.makeRotationY(.16*Math.sin(t*2)-d*.12)).multiply(M4.makeScale(z,z,z));g.matrixWorldNeedsUpdate=true;shown||=d*(w===s.who[0])}
+  if(g.at==='hand'){const side=hold[w]=(hold[w]??0)+1;if(side>2){g.visible=false;continue}const d=(side===1)===(s.who.length<2||p.x<.1||'versus'===vsOf(s))?1:-1,a=d>0?q.armR:q.armL;if(CALM.has(q.act))a.quaternion.setFromEuler(AIM.set(-1.5+.05*Math.sin(t*2.3),-q.g.rotation.y+d*.1,0));q.g.updateMatrixWorld(true);const e=a.matrixWorld.elements,up=ease(Math.min(1,Math.max(0,(-e[5]/L-.25)/.5))),grip=x.k==='sword';IN.makeRotationX(Math.PI/2*(1+up)).setPosition(0,(grip?-1.4:-1.32)-.4*up,(grip?.12:.5)*(1-up));g.matrixAutoUpdate=false;g.matrix.copy(a.matrixWorld).multiply(IN).multiply(M4.makeRotationY(.16*Math.sin(t*2)-d*.12)).multiply(M4.makeScale(Z,Z,Z));g.matrixWorldNeedsUpdate=true;shown||=d*(w===s.who[0])}
   else if(g.at==='head'){q.g.updateMatrixWorld(true);g.matrixAutoUpdate=false;g.matrix.copy(q.head.matrixWorld).multiply(M4.makeTranslation(0,q.L.hat==='top'?1.7:q.L.hat?1.05:.86,0)).multiply(M4.makeScale(z,z,z));g.matrixWorldNeedsUpdate=true}
   else if(g.at==='ground'){g.position.set(p.x+2.35*L,0,1);g.rotation.y=-.3;g.scale.setScalar(z)}
   else{g.position.set(s.who.length>1?0:p.x+1.1,0,-4.9);g.rotation.y=.95;g.scale.setScalar(z);crowd.forEach(c=>{const o=c.g.position;if(Math.abs(o.x)<6&&o.z<-1&&o.z>-8.5)c.g.visible=false})}}
@@ -98,6 +104,7 @@ function setup(s,i,t,u){const tl=t-s.t0,ev=events(s),acts=s.acts||[s.act],mvs=['
   else{const len=(both?Math.abs((o?.g.position.x??9)-q.g.position.x)/2:o?.g.visible?Math.max(4,Math.abs(o.g.position.x-q.g.position.x)-1):40)*Math.min(1,(k-1)/.12+.05)-1.6*L,rr=(.95+.12*Math.sin(t*44))*Math.min(1,(k-1)*9+.3);b.g.position.set(q.g.position.x+dx*1.9*L,h,q.g.position.z+dz*1.9*L);b.g.rotation.set(0,y,0);b.g.scale.setScalar(1);b.o.scale.set(rr,rr,Math.max(.1,len));b.i.scale.copy(b.o.scale);b.ba.scale.setScalar(rr*1.25);b.bb.scale.setScalar(rr*1.25);window.beamEnd=[b.g.position.x+dx*len,h,b.g.position.z+dz*len,c]}
   glowL.color.set(c);glowL.position.set(b.g.position.x+dx*2,h+1,b.g.position.z+2.5);glowL.intensity=fired?190:60*ch})
  crater.visible='crater' in fx;if(crater.visible){const q=cast[s.who[s.who.length-1]]||lead;crater.position.set(q.g.position.x,0,q.g.position.z);const k=Math.min(1,tl*7+.05);crater.scale.set(k,k,k)}
+ if(dent){crater.visible=true;crater.position.set(dent[0],0,dent[1]);crater.scale.setScalar(dent[2])}
  giant.g.visible='giant' in fx;if(giant.g.visible){giant.g.scale.setScalar(9+u*.8);giant.g.position.set(0,-14+ease(Math.min(1,u*1.4))*9,-52);A.moveSpirit(giant,t*.55,0,.97)}
  hands.g.visible='hand' in fx;if(hands.g.visible){const p=Math.min(1,tl/.5);hands.g.position.set(0,52*(1-p*p*p)+.2,-1.5);hands.m.uniforms.t.value=t;if(tl>.5){for(const w of s.who)cast[w].g.visible=false;pack.forEach(q=>q.g.visible=false)}}
 for(const k in nums)nums[k].visible=false
